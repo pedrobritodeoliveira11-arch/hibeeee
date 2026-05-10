@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hibe | Roupas para Academia</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Scripts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            DEFAULT: '#7e22ce', 
+                            dark: '#581c87',    
+                            light: '#a855f7',   
+                            accent: '#f3e8ff'   
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .product-card:hover .product-img { transform: scale(1.05); }
+        .product-img { transition: transform 0.4s ease; }
+        
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes popIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
+        .animate-pop-in { animation: popIn 0.3s ease-out forwards; }
+
+        .carousel-container {
+            position: relative;
+            height: 65vh;
+        }
+        @media (min-width: 768px) {
+            .carousel-container { height: 85vh; }
+        }
+
+        .carousel-item {
+            opacity: 0;
+            transition: opacity 1.2s ease-in-out;
+            position: absolute;
+            inset: 0;
+        }
+        .carousel-item.active {
+            opacity: 1;
+            z-index: 10;
+        }
+        
+        #sidebar { z-index: 100; }
+        #overlay { z-index: 90; }
+        #product-modal { z-index: 110; }
+        #success-modal { z-index: 120; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased overflow-x-hidden">
+
+    <!-- CABEÇALHO -->
+    <header class="fixed top-0 left-0 w-full z-50 bg-white/95 backdrop-blur-sm shadow-sm border-b border-gray-100" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex items-center space-x-4">
+                    <button id="menu-btn" class="p-2 text-gray-600 hover:text-brand transition-colors focus:outline-none">
+                        <i data-lucide="menu" class="w-8 h-8"></i>
+                    </button>
+                    <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-2 border border-transparent focus-within:border-brand/30 focus-within:bg-white transition-all">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 mr-2"></i>
+                        <input type="text" id="search-input" placeholder="O que procuras?" class="bg-transparent border-none focus:ring-0 text-sm w-48 lg:w-64 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex-shrink-0 flex items-center justify-center cursor-pointer" onclick="showPage('home')">
+                    <h1 class="text-4xl font-extrabold tracking-tighter text-brand uppercase italic">Hibe</h1>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <button class="md:hidden p-2 text-gray-600 hover:text-brand" onclick="toggleSearchMobile()">
+                        <i data-lucide="search" class="w-6 h-6"></i>
+                    </button>
+                    <button class="p-2 text-gray-600 hover:text-brand transition-colors relative" onclick="showPage('checkout')">
+                        <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                        <span id="cart-count" class="absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none text-white bg-brand rounded-full">0</span>
+                    </button>
+                </div>
+            </div>
+            <div id="search-mobile" class="hidden pb-4 px-2">
+                <input type="text" id="search-input-mobile" placeholder="Buscar na Hibe..." class="w-full bg-gray-100 rounded-lg px-4 py-3 border-none focus:ring-2 focus:ring-brand outline-none">
+            </div>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICAÇÃO -->
+    <div id="cart-toast" class="fixed top-24 right-4 z-[70] hidden transition-all transform">
+        <div class="bg-white border-l-4 border-brand shadow-2xl rounded-r-xl p-4 flex items-center space-x-4 animate-slide-in">
+            <div class="bg-brand/10 p-2 rounded-full text-brand">
+                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <p class="text-sm font-bold">Adicionado ao carrinho!</p>
+                <button onclick="showPage('checkout')" class="text-xs text-brand font-bold underline">Finalizar Compra</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-72 bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <div class="flex items-center justify-between p-6 border-b border-gray-100 bg-brand-accent">
+            <h2 class="text-2xl font-extrabold text-brand uppercase italic">Menu</h2>
+            <button id="close-btn" class="p-2 text-brand-dark hover:bg-brand-light hover:text-white rounded-full transition-colors">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <nav class="flex-1 px-6 py-8 space-y-2">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Categorias</p>
+            <button onclick="filterProducts('all')" class="w-full text-left py-3 text-lg font-semibold text-gray-700 hover:text-brand transition-all">Ver Tudo</button>
+            <button onclick="filterProducts('conjuntos')" class="w-full text-left py-3 text-lg font-semibold text-gray-700 hover:text-brand transition-all">Conjuntos</button>
+            <button onclick="filterProducts('leggings')" class="w-full text-left py-3 text-lg font-semibold text-gray-700 hover:text-brand transition-all">Leggings</button>
+            <button onclick="filterProducts('tops')" class="w-full text-left py-3 text-lg font-semibold text-gray-700 hover:text-brand transition-all">Tops</button>
+        </nav>
+    </div>
+    <div id="overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300"></div>
+
+    <!-- HOME PAGE -->
+    <div id="home-page" class="page-section active">
+        <!-- CARROSSEL HERO -->
+        <div class="pt-20 carousel-container bg-gray-900 overflow-hidden">
+            <div class="carousel-item active">
+                <div class="absolute inset-0 bg-black/50 z-10"></div>
+                <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1920&q=80&sat=-100" alt="Estética Cinema Preto e Branco Academia" class="absolute inset-0 w-full h-full object-cover">
+                <div class="relative z-20 h-full flex flex-col items-center justify-center text-center px-4">
+                    <span class="text-brand-light font-bold tracking-widest uppercase mb-2">Hibe Originals</span>
+                    <h2 class="text-4xl md:text-7xl font-extrabold text-white mb-6 uppercase italic leading-none">A Tua Essência<br>Em Foco</h2>
+                    <button onclick="scrollToProducts()" class="bg-brand hover:bg-brand-dark text-white px-8 py-4 rounded-full font-bold uppercase tracking-wide transition-all transform hover:scale-105 shadow-xl">Explorar Coleção</button>
+                </div>
+            </div>
+
+            <div class="carousel-item">
+                <div class="absolute inset-0 bg-black/40 z-10"></div>
+                <img src="https://images.unsplash.com/photo-1594381898411-846e7d193883?auto=format&fit=crop&w=1920&q=80" alt="Performance Treino Intenso" class="absolute inset-0 w-full h-full object-cover">
+                <div class="relative z-20 h-full flex flex-col items-center justify-center text-center px-4">
+                    <span class="text-brand-light font-bold tracking-widest uppercase mb-2">Alta Performance</span>
+                    <h2 class="text-4xl md:text-7xl font-extrabold text-white mb-6 uppercase italic leading-none">Supera Todos<br>Os Limites</h2>
+                    <button onclick="scrollToProducts()" class="bg-white text-brand px-8 py-4 rounded-full font-bold uppercase tracking-wide transition-all transform hover:scale-105 shadow-xl">Comprar Agora</button>
+                </div>
+            </div>
+
+            <div class="carousel-item">
+                <div class="absolute inset-0 bg-black/30 z-10"></div>
+                <img src="https://images.unsplash.com/photo-1518310383802-640c2de311b2?auto=format&fit=crop&w=1920&q=80" alt="Conforto e Bem Estar Yoga" class="absolute inset-0 w-full h-full object-cover">
+                <div class="relative z-20 h-full flex flex-col items-center justify-center text-center px-4">
+                    <span class="text-brand-light font-bold tracking-widest uppercase mb-2">Conforto Diário</span>
+                    <h2 class="text-4xl md:text-7xl font-extrabold text-white mb-6 uppercase italic leading-none">Sente a Leveza<br>No Teu Corpo</h2>
+                    <button onclick="scrollToProducts()" class="bg-brand text-white px-8 py-4 rounded-full font-bold uppercase tracking-wide transition-all transform hover:scale-105 shadow-xl">Ver Novidades</button>
+                </div>
+            </div>
+
+            <button onclick="prevSlide()" class="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-2 text-white/50 hover:text-white transition-colors bg-black/20 rounded-full">
+                <i data-lucide="chevron-left" class="w-8 h-8"></i>
+            </button>
+            <button onclick="nextSlide()" class="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-2 text-white/50 hover:text-white transition-colors bg-black/20 rounded-full">
+                <i data-lucide="chevron-right" class="w-8 h-8"></i>
+            </button>
+
+            <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex space-x-2">
+                <div class="dot w-3 h-3 rounded-full bg-white/30 cursor-pointer transition-all" onclick="showSlide(0)"></div>
+                <div class="dot w-3 h-3 rounded-full bg-white/30 cursor-pointer transition-all" onclick="showSlide(1)"></div>
+                <div class="dot w-3 h-3 rounded-full bg-white/30 cursor-pointer transition-all" onclick="showSlide(2)"></div>
+            </div>
+        </div>
+
+        <!-- LISTA DE PRODUTOS -->
+        <section id="produtos" class="max-w-7xl mx-auto px-4 py-16">
+            <div class="text-center mb-12">
+                <h3 class="text-3xl font-extrabold text-gray-900 uppercase italic tracking-tight">Novidades Hibe</h3>
+            </div>
+
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                
+                <!-- Produto 1: Conjunto Vinho -->
+                <div class="product-card group" data-category="conjuntos" data-name="conjunto hibe fitness vinho berry">
+                    <div class="relative overflow-hidden rounded-2xl bg-gray-100 mb-4 aspect-[3/4]">
+                        <img src="conjuntovinho.jpg" alt="Conjunto Vinho" class="product-img object-cover w-full h-full">
+                        <div class="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform bg-gradient-to-t from-black/80 to-transparent flex flex-col space-y-2">
+                            <button onclick="openProductModal('Conjunto Vinho Berry', 219.90, 'conjuntovinho.jpg')" class="bg-white text-brand py-2 rounded-lg font-bold text-sm">Ver Detalhes</button>
+                            <button onclick="addToCart('Conjunto Vinho Berry', 219.90, 'conjuntovinho.jpg')" class="bg-brand text-white py-2 rounded-lg font-bold text-sm">Add ao Carrinho</button>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="font-bold text-gray-900">Conjunto Vinho Berry</h4>
+                        <span class="text-brand font-extrabold">R$ 219,90</span>
+                    </div>
+                </div>
+
+                <!-- Produto 2: Conjunto Brown -->
+                <div class="product-card group" data-category="conjuntos" data-name="conjunto hibe fitness brown chocolate">
+                    <div class="relative overflow-hidden rounded-2xl bg-gray-100 mb-4 aspect-[3/4]">
+                        <img src="conjunto brown.jpg" alt="Conjunto Brown" class="product-img object-cover w-full h-full">
+                        <div class="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform bg-gradient-to-t from-black/80 to-transparent flex flex-col space-y-2">
+                            <button onclick="openProductModal('Conjunto Chocolate Brown', 219.90, 'conjunto brown.jpg')" class="bg-white text-brand py-2 rounded-lg font-bold text-sm">Ver Detalhes</button>
+                            <button onclick="addToCart('Conjunto Chocolate Brown', 219.90, 'conjunto brown.jpg')" class="bg-brand text-white py-2 rounded-lg font-bold text-sm">Add ao Carrinho</button>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="font-bold text-gray-900">Conjunto Chocolate Brown</h4>
+                        <span class="text-brand font-extrabold">R$ 219,90</span>
+                    </div>
+                </div>
+
+                <!-- Produto 3: Leggin Manu -->
+                <div class="product-card group" data-category="leggings" data-name="calca leggin manu hibe">
+                    <div class="relative overflow-hidden rounded-2xl bg-gray-100 mb-4 aspect-[3/4]">
+                        <img src="calcalegginmanu.png" alt="Calça Leggin Manu" class="product-img object-cover w-full h-full">
+                        <div class="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform bg-gradient-to-t from-black/80 to-transparent flex flex-col space-y-2">
+                            <button onclick="openProductModal('Calça Leggin Manu', 149.90, 'calcalegginmanu.png')" class="bg-white text-brand py-2 rounded-lg font-bold text-sm">Ver Detalhes</button>
+                            <button onclick="addToCart('Calça Leggin Manu', 149.90, 'calcalegginmanu.png')" class="bg-brand text-white py-2 rounded-lg font-bold text-sm">Add ao Carrinho</button>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="font-bold text-gray-900">Calça Leggin Manu</h4>
+                        <span class="text-brand font-extrabold">R$ 149,90</span>
+                    </div>
+                </div>
+
+                <!-- Produto 4: Cropped Bea -->
+                <div class="product-card group" data-category="tops" data-name="cropped bea hibe fitness">
+                    <div class="relative overflow-hidden rounded-2xl bg-gray-100 mb-4 aspect-[3/4]">
+                        <img src="croopedbea.jpg" alt="Cropped Bea" class="product-img object-cover w-full h-full">
+                        <div class="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform bg-gradient-to-t from-black/80 to-transparent flex flex-col space-y-2">
+                            <button onclick="openProductModal('Cropped Bea Essential', 89.90, 'croopedbea.jpg')" class="bg-white text-brand py-2 rounded-lg font-bold text-sm">Ver Detalhes</button>
+                            <button onclick="addToCart('Cropped Bea Essential', 89.90, 'croopedbea.jpg')" class="bg-brand text-white py-2 rounded-lg font-bold text-sm">Add ao Carrinho</button>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="font-bold text-gray-900">Cropped Bea Essential</h4>
+                        <span class="text-brand font-extrabold">R$ 89,90</span>
+                    </div>
+                </div>
+
+                <!-- Produto 5: Conjunto Nah -->
+                <div class="product-card group" data-category="conjuntos" data-name="conjunto nah hibe fitness">
+                    <div class="relative overflow-hidden rounded-2xl bg-gray-100 mb-4 aspect-[3/4]">
+                        <img src="conjuntonah.png" alt="Conjunto Nah" class="product-img object-cover w-full h-full">
+                        <div class="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform bg-gradient-to-t from-black/80 to-transparent flex flex-col space-y-2">
+                            <button onclick="openProductModal('Conjunto Nah Grey', 229.90, 'conjuntonah.png')" class="bg-white text-brand py-2 rounded-lg font-bold text-sm">Ver Detalhes</button>
+                            <button onclick="addToCart('Conjunto Nah Grey', 229.90, 'conjuntonah.png')" class="bg-brand text-white py-2 rounded-lg font-bold text-sm">Add ao Carrinho</button>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="font-bold text-gray-900">Conjunto Nah Grey</h4>
+                        <span class="text-brand font-extrabold">R$ 229,90</span>
+                    </div>
+                </div>
+
+                <!-- Produto 6: Essential Black -->
+                <div class="product-card group" data-category="conjuntos" data-name="conjunto hibe essential black">
+                    <div class="relative overflow-hidden rounded-2xl bg-gray-100 mb-4 aspect-[3/4]">
+                        <img src="https://images.unsplash.com/photo-1548690312-e3b507d17a12?auto=format&fit=crop&w=600&q=80" alt="Conjunto Black" class="product-img object-cover w-full h-full">
+                        <div class="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform bg-gradient-to-t from-black/80 to-transparent flex flex-col space-y-2">
+                            <button onclick="openProductModal('Essential Midnight Black', 199.90, 'https://images.unsplash.com/photo-1548690312-e3b507d17a12?auto=format&fit=crop&w=600&q=80')" class="bg-white text-brand py-2 rounded-lg font-bold text-sm">Ver Detalhes</button>
+                            <button onclick="addToCart('Essential Midnight Black', 199.90, 'https://images.unsplash.com/photo-1548690312-e3b507d17a12?auto=format&fit=crop&w=600&q=80')" class="bg-brand text-white py-2 rounded-lg font-bold text-sm">Add ao Carrinho</button>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="font-bold text-gray-900">Essential Midnight Black</h4>
+                        <span class="text-brand font-extrabold">R$ 199,90</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="no-results" class="hidden text-center py-20">
+                <i data-lucide="frown" class="w-12 h-12 text-gray-300 mx-auto mb-4"></i>
+                <p class="text-gray-500 font-medium">Sem resultados para esta pesquisa.</p>
+            </div>
+        </section>
+
+        <!-- SEÇÃO NEWSLETTER -->
+        <section class="bg-brand py-16 px-4">
+            <div class="max-w-4xl mx-auto text-center">
+                <h3 class="text-3xl font-extrabold text-white uppercase italic mb-4">Faz parte do Hibe Club</h3>
+                <p class="text-brand-accent/80 mb-8 font-medium italic">Recebe 10% de desconto na primeira compra e acesso exclusivo a novos lançamentos.</p>
+                <form class="flex flex-col sm:flex-row gap-4" onsubmit="event.preventDefault(); this.innerHTML='<p class=\'text-white font-bold mx-auto animate-pop-in\'>Bem-vinda ao clube! Verifica o teu e-mail.</p>'">
+                    <input type="email" required placeholder="O teu melhor e-mail" class="flex-1 px-6 py-4 rounded-xl outline-none text-gray-900 focus:ring-2 focus:ring-brand-dark">
+                    <button type="submit" class="bg-brand-dark text-white px-10 py-4 rounded-xl font-extrabold uppercase hover:bg-black transition-all">Quero o desconto</button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <!-- PÁGINA CHECKOUT -->
+    <div id="checkout-page" class="page-section pt-28 pb-16">
+        <div class="max-w-5xl mx-auto px-4">
+            <button onclick="showPage('home')" class="flex items-center text-gray-500 hover:text-brand mb-8 transition-colors font-semibold">
+                <i data-lucide="chevron-left" class="w-5 h-5 mr-1"></i> Continuar a comprar
+            </button>
+
+            <div id="empty-cart-state" class="text-center py-24 bg-white rounded-3xl border border-dashed border-gray-200 hidden">
+                <h2 class="text-2xl font-bold mb-4">O teu carrinho está vazio</h2>
+                <button onclick="showPage('home')" class="bg-brand text-white px-10 py-4 rounded-xl font-bold uppercase shadow-lg">Ver Coleção</button>
+            </div>
+
+            <div id="checkout-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <div class="bg-white p-8 rounded-3xl shadow-xl border border-gray-100">
+                    <h2 class="text-2xl font-extrabold mb-8 uppercase italic flex items-center">
+                        <i data-lucide="lock" class="w-6 h-6 mr-3 text-brand"></i> Checkout Seguro
+                    </h2>
+                    <form class="space-y-6" onsubmit="event.preventDefault(); finishOrder();">
+                        <input type="email" required placeholder="E-mail de contacto" class="w-full bg-gray-50 border-gray-200 rounded-xl px-4 py-4 outline-none focus:ring-2 focus:ring-brand">
+                        <input type="text" required placeholder="Nome Completo" class="w-full bg-gray-50 border-gray-200 rounded-xl px-4 py-4 outline-none focus:ring-2 focus:ring-brand">
+                        <div class="relative">
+                            <input type="text" required placeholder="Número do Cartão" class="w-full bg-gray-50 border-gray-200 rounded-xl px-4 py-4 outline-none focus:ring-2 focus:ring-brand">
+                            <i data-lucide="credit-card" class="absolute right-4 top-4 text-gray-400 w-6 h-6"></i>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="text" required placeholder="MM/AA" class="w-full bg-gray-50 border-gray-200 rounded-xl px-4 py-4 outline-none focus:ring-2 focus:ring-brand">
+                            <input type="text" required placeholder="CVC" class="w-full bg-gray-50 border-gray-200 rounded-xl px-4 py-4 outline-none focus:ring-2 focus:ring-brand">
+                        </div>
+                        <button type="submit" class="w-full bg-brand hover:bg-brand-dark text-white font-extrabold py-5 rounded-xl transition-all shadow-xl uppercase text-lg">Finalizar Compra</button>
+                    </form>
+                </div>
+                <div class="bg-brand-accent/30 p-8 rounded-3xl h-fit">
+                    <h3 class="text-lg font-bold mb-6 italic uppercase text-brand-dark">Resumo do Pedido</h3>
+                    <div id="cart-items-container" class="space-y-4 mb-6"></div>
+                    <div class="pt-6 border-t border-brand/10 flex justify-between text-2xl font-extrabold text-gray-900">
+                        <span>Total</span>
+                        <span id="summary-total" class="text-brand">R$ 0,00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-white border-t border-gray-100 pt-16 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+                <div>
+                    <h1 class="text-3xl font-extrabold tracking-tighter text-brand uppercase italic mb-6">Hibe</h1>
+                    <p class="text-gray-500 text-sm leading-relaxed mb-6 italic">
+                        Unimos o design editorial à alta performance desportiva. Criada para quem exige o máximo do seu corpo e do seu estilo.
+                    </p>
+                    <div class="flex space-x-4 text-gray-400">
+                        <a href="#" class="hover:text-brand transition-colors"><i data-lucide="instagram"></i></a>
+                        <a href="#" class="hover:text-brand transition-colors"><i data-lucide="facebook"></i></a>
+                        <a href="#" class="hover:text-brand transition-colors"><i data-lucide="youtube"></i></a>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-gray-900 uppercase text-xs tracking-widest mb-6">Coleções</h4>
+                    <ul class="space-y-4 text-sm text-gray-500 font-medium">
+                        <li><a href="#" onclick="filterProducts('all')" class="hover:text-brand transition-colors">Ver Tudo</a></li>
+                        <li><a href="#" onclick="filterProducts('conjuntos')" class="hover:text-brand transition-colors">Conjuntos Premium</a></li>
+                        <li><a href="#" onclick="filterProducts('leggings')" class="hover:text-brand transition-colors">Leggings High-Waist</a></li>
+                        <li><a href="#" onclick="filterProducts('tops')" class="hover:text-brand transition-colors">Tops & Bra</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-gray-900 uppercase text-xs tracking-widest mb-6">Apoio ao Cliente</h4>
+                    <ul class="space-y-4 text-sm text-gray-500 font-medium">
+                        <li><a href="#" class="hover:text-brand transition-colors">Acompanhar Pedido</a></li>
+                        <li><a href="#" class="hover:text-brand transition-colors">Trocas e Devoluções</a></li>
+                        <li><a href="#" class="hover:text-brand transition-colors">Guia de Tamanhos</a></li>
+                        <li><a href="#" class="hover:text-brand transition-colors">Envio Internacional</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-gray-900 uppercase text-xs tracking-widest mb-6">Segurança</h4>
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-2 text-sm text-gray-500">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-green-500"></i>
+                            <span>Site 100% Seguro</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2 opacity-60">
+                            <span class="text-[10px] font-bold border border-gray-300 rounded px-1">VISA</span>
+                            <span class="text-[10px] font-bold border border-gray-300 rounded px-1">MASTERCARD</span>
+                            <span class="text-[10px] font-bold border border-gray-300 rounded px-1">AMEX</span>
+                            <span class="text-[10px] font-bold border border-gray-300 rounded px-1">PIX</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-8 border-t border-gray-50 flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-4">
+                <div class="text-[11px] text-gray-400 font-medium uppercase tracking-tight">
+                    &copy; 2024 HIBE FITNESS INTERNACIONAL. | CNPJ: 12.345.678/0001-90
+                </div>
+                <div class="flex space-x-6 text-[11px] text-gray-400 font-bold uppercase">
+                    <a href="#" class="hover:text-brand">Privacidade</a>
+                    <a href="#" class="hover:text-brand">Termos</a>
+                    <a href="#" class="hover:text-brand">Cookies</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL DETALHES -->
+    <div id="product-modal" class="fixed inset-0 hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeProductModal()"></div>
+        <div class="bg-white w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl relative animate-pop-in flex flex-col md:flex-row z-10">
+            <button onclick="closeProductModal()" class="absolute top-4 right-4 z-20 p-2 bg-white/80 rounded-full text-brand shadow-lg">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <div class="md:w-1/2 h-72 md:h-auto bg-gray-100">
+                <img id="modal-img" src="" class="w-full h-full object-cover">
+            </div>
+            <div class="md:w-1/2 p-8 flex flex-col justify-center">
+                <h2 id="modal-title" class="text-3xl font-extrabold text-gray-900 uppercase italic mb-2 tracking-tighter"></h2>
+                <p id="modal-price" class="text-2xl font-bold text-brand mb-4"></p>
+                <div class="space-y-4 mb-8">
+                    <p class="text-gray-600 text-sm italic">Desenvolvido com tecido tecnológico de compressão suave que modela o corpo sem restringir movimentos.</p>
+                    <div class="flex space-x-2">
+                        <button class="w-10 h-10 border-2 border-gray-200 rounded-lg font-bold text-xs hover:border-brand transition-colors focus:bg-brand focus:text-white">P</button>
+                        <button class="w-10 h-10 border-2 border-gray-200 rounded-lg font-bold text-xs hover:border-brand transition-colors focus:bg-brand focus:text-white">M</button>
+                        <button class="w-10 h-10 border-2 border-gray-200 rounded-lg font-bold text-xs hover:border-brand transition-colors focus:bg-brand focus:text-white">G</button>
+                    </div>
+                </div>
+                <button id="modal-add-btn" class="w-full bg-brand text-white font-extrabold py-4 rounded-xl uppercase tracking-wider shadow-lg shadow-brand/20 hover:bg-brand-dark transition-all">Adicionar ao Carrinho</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SUCESSO -->
+    <div id="success-modal" class="fixed inset-0 hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeSuccessModal()"></div>
+        <div class="bg-white w-full max-w-sm rounded-3xl p-8 text-center relative z-10 animate-pop-in">
+            <div class="w-20 h-20 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="check-circle" class="w-10 h-10"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold mb-2 uppercase italic text-gray-900">Pedido Confirmado</h2>
+            <p class="text-gray-600 mb-8 italic">Obrigado por escolheres a Hibe. Em breve receberás os detalhes no teu e-mail!</p>
+            <button onclick="closeSuccessModal()" class="w-full bg-brand text-white font-extrabold py-4 rounded-xl uppercase shadow-lg">Voltar à Loja</button>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let cart = [];
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.carousel-item');
+        const dots = document.querySelectorAll('.dot');
+
+        function showSlide(idx) {
+            slides.forEach(s => s.classList.remove('active'));
+            dots.forEach(d => d.classList.replace('bg-white', 'bg-white/30'));
+            currentSlide = (idx + slides.length) % slides.length;
+            slides[currentSlide].classList.add('active');
+            dots[currentSlide].classList.replace('bg-white/30', 'bg-white');
+        }
+        function nextSlide() { showSlide(currentSlide + 1); }
+        function prevSlide() { showSlide(currentSlide - 1); }
+        setInterval(nextSlide, 8000);
+
+        function updateUI() {
+            document.getElementById('cart-count').textContent = cart.length;
+            const container = document.getElementById('cart-items-container');
+            const totalEl = document.getElementById('summary-total');
+            const grid = document.getElementById('checkout-grid');
+            const empty = document.getElementById('empty-cart-state');
+
+            if (cart.length === 0) { 
+                if(grid) grid.classList.add('hidden'); 
+                if(empty) empty.classList.remove('hidden'); 
+            } else { 
+                if(grid) grid.classList.remove('hidden'); 
+                if(empty) empty.classList.add('hidden'); 
+            }
+
+            if(container) {
+                container.innerHTML = '';
+                let total = 0;
+                cart.forEach((item, i) => {
+                    total += item.price;
+                    const div = document.createElement('div');
+                    div.className = "flex items-center space-x-4 bg-white p-3 rounded-2xl shadow-sm border border-gray-100";
+                    div.innerHTML = `
+                        <img src="${item.img}" class="w-14 h-18 object-cover rounded-xl" onerror="this.src='https://placehold.co/100x120?text=Item'">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-[11px] uppercase">${item.name}</h4>
+                            <p class="text-brand font-bold text-sm">R$ ${item.price.toFixed(2).replace('.', ',')}</p>
+                        </div>
+                        <button onclick="removeFromCart(${i})" class="text-gray-300 hover:text-red-500 transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    `;
+                    container.appendChild(div);
+                });
+                if(totalEl) totalEl.textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+            }
+            lucide.createIcons();
+        }
+
+        function addToCart(name, price, img) {
+            cart.push({ name, price, img });
+            updateUI();
+            const toast = document.getElementById('cart-toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function removeFromCart(i) { cart.splice(i, 1); updateUI(); }
+
+        function openProductModal(name, price, img) {
+            document.getElementById('modal-title').textContent = name;
+            document.getElementById('modal-price').textContent = `R$ ${price.toFixed(2).replace('.', ',')}`;
+            document.getElementById('modal-img').src = img;
+            document.getElementById('modal-add-btn').onclick = () => { addToCart(name, price, img); closeProductModal(); };
+            document.getElementById('product-modal').classList.replace('hidden', 'flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.replace('flex', 'hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+            document.getElementById(id + '-page').classList.add('active');
+            window.scrollTo({top:0, behavior:'smooth'});
+            if(id === 'checkout') updateUI();
+            const sidebar = document.getElementById('sidebar');
+            if(!sidebar.classList.contains('-translate-x-full')) toggleMenu();
+        }
+
+        function toggleMenu() {
+            const s = document.getElementById('sidebar');
+            const o = document.getElementById('overlay');
+            const isClosed = s.classList.contains('-translate-x-full');
+            s.classList.toggle('-translate-x-full', !isClosed);
+            o.classList.toggle('hidden', !isClosed);
+            setTimeout(() => o.classList.toggle('opacity-100', isClosed), 10);
+            document.body.style.overflow = isClosed ? 'hidden' : 'auto';
+        }
+
+        function filterProducts(cat) {
+            showPage('home');
+            document.querySelectorAll('.product-card').forEach(c => {
+                const cats = (c.dataset.category || '').split(' ');
+                c.style.display = (cat === 'all' || cats.includes(cat)) ? 'block' : 'none';
+            });
+            scrollToProducts();
+        }
+
+        function scrollToProducts() {
+            const section = document.getElementById('produtos');
+            window.scrollTo({ top: section.offsetTop - 100, behavior: 'smooth' });
+        }
+
+        function performSearch(val) {
+            const q = val.toLowerCase();
+            let found = false;
+            document.querySelectorAll('.product-card').forEach(c => {
+                const isMatch = (c.dataset.name || '').includes(q);
+                c.style.display = isMatch ? 'block' : 'none';
+                if(isMatch) found = true;
+            });
+            document.getElementById('no-results').classList.toggle('hidden', found);
+        }
+
+        function finishOrder() {
+            document.getElementById('success-modal').classList.replace('hidden', 'flex');
+            cart = []; 
+            updateUI();
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.replace('flex', 'hidden');
+            showPage('home');
+        }
+
+        document.getElementById('menu-btn').onclick = toggleMenu;
+        document.getElementById('close-btn').onclick = toggleMenu;
+        document.getElementById('overlay').onclick = toggleMenu;
+        document.getElementById('search-input').oninput = (e) => performSearch(e.target.value);
+        if(document.getElementById('search-input-mobile')) {
+            document.getElementById('search-input-mobile').oninput = (e) => performSearch(e.target.value);
+        }
+
+        function toggleSearchMobile() {
+            const el = document.getElementById('search-mobile');
+            el.classList.toggle('hidden');
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
